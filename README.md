@@ -16,6 +16,12 @@
 
 ---
 
+> [!NOTE]
+> **Maintenance mode.** Herdr's new app, herdr-app, now has much of this built in: grouping,
+> vendor logos and clearer working status. herdr-radar stays a plugin for the Herdr TUI: it keeps
+> up with new Herdr releases and bugs get fixed, and small fixes are welcome as PRs, but it won't
+> get new features. See [#73](https://github.com/hhdebb/herdr-radar/issues/73).
+
 ## What it is
 
 A [Herdr](https://herdr.dev) plugin that turns the sidebar's Agents list into something you
@@ -67,8 +73,8 @@ needed), and writes the codepoint map into Ghostty / kitty configs if they exist
 
 > [!NOTE]
 > Requires Herdr 0.9.0+ and Node 18+. Tested on Windows 11 and macOS; Linux not yet.
-> Terminals without a codepoint map (Windows Terminal, iTerm) and the tab bar not following
-> `cd` on Windows are covered under *Troubleshooting*.
+> Terminals without a codepoint map (Windows Terminal, iTerm, Alacritty) and the tab bar not
+> following `cd` on Windows are covered under *Troubleshooting*.
 
 Two keys, optional — paste into `config.toml`. Both go through Herdr's prefix (`ctrl+b` by
 default), so they cannot collide with anything running inside a pane:
@@ -95,6 +101,21 @@ herdr plugin action invoke hhdebb.herdr-radar.state-start
 
 `plugin link` runs no build step; the daemon does the same setup on its first start, which is
 what the third line is for.
+
+### Update
+
+On Herdr 0.9.4 and later:
+
+```sh
+herdr plugin update hhdebb.herdr-radar
+```
+
+The daemon that is already running keeps the version it started with until Herdr restarts.
+To switch to the new one now, restart just the daemon; your panes are not touched:
+
+```sh
+herdr plugin action invoke hhdebb.herdr-radar.state-restart
+```
 
 ### Or hand it to an agent
 
@@ -186,7 +207,7 @@ Gemini are told apart there too.
 
 ## Which agents it knows
 
-Twenty-seven vendors have a mark of their own:
+Twenty-eight vendors have a mark of their own:
 
 <!-- prettier-ignore -->
 | | | | |
@@ -197,7 +218,7 @@ Twenty-seven vendors have a mark of their own:
 | <img src="assets/marks/gpt.svg" width="15" align="top"> GPT | <img src="assets/marks/grok.svg" width="15" align="top"> Grok | <img src="assets/marks/hermes.svg" width="15" align="top"> Hermes | <img src="assets/marks/kilo.svg" width="15" align="top"> Kilo |
 | <img src="assets/marks/kimchi.svg" width="15" align="top"> Kimchi | <img src="assets/marks/kimi.svg" width="15" align="top"> Kimi | <img src="assets/marks/kiro.svg" width="15" align="top"> Kiro | <img src="assets/marks/maki.svg" width="15" align="top"> Maki |
 | <img src="assets/marks/mastracode.svg" width="15" align="top"> Mastra | <img src="assets/marks/muse.svg" width="15" align="top"> Muse | <img src="assets/marks/omp.svg" width="15" align="top"> Oh My Pi | <img src="assets/marks/opencode.svg" width="15" align="top"> OpenCode |
-| <img src="assets/marks/pi.svg" width="15" align="top"> Pi | <img src="assets/marks/qodercli.svg" width="15" align="top"> Qoder | <img src="assets/marks/qwen.svg" width="15" align="top"> Qwen | |
+| <img src="assets/marks/pi.svg" width="15" align="top"> Pi | <img src="assets/marks/pig.svg" width="15" align="top"> PiG | <img src="assets/marks/qodercli.svg" width="15" align="top"> Qoder | <img src="assets/marks/qwen.svg" width="15" align="top"> Qwen |
 
 Herdr detects two more — Droid and Letta — and neither publishes a mark this project can use.
 Those rows behave like any other — state, colour, ordering, grouping — they just wear the
@@ -236,7 +257,7 @@ the config file and restarts the daemon.
 | --- | --- | --- |
 | `agents_panel` | `plugin` | this plugin's panel, or `herdr` for Herdr's own |
 | `order` | `active` | `active` grouped by activity / `recent` flat / `off` Herdr's order |
-| `variant` | `auto` | logos from the icon font (`font`), plain Unicode (`text`), or `none`; `auto` recognises the font the plugin installed |
+| `variant` | `auto` | logos from the icon font (`font`), plain Unicode (`text`), or `none`; `auto` picks `font` once the plugin's font is installed, whether or not the terminal can map it (see *Troubleshooting*) |
 | `done_hold` | `until_seen` | keep the tick until the pane is focused, or a number of seconds |
 | `blocked_hold` | `true` | keep the question mark until the agent works again |
 | `idle_grace_seconds` | `2.5` | idle must persist this long to count as a finished turn |
@@ -245,8 +266,16 @@ the config file and restarts the daemon.
 | `group_indent` | `2` | spaces per tree level; `0` keeps headers and gaps but draws no tree lines; use `prefix+a` for the flat list |
 | `group_gap` | `true` | a blank row between groups |
 | `split_corner` | `false` | hang the other panes of a split screen off the first with a `├─` corner |
+| `multi_machine` | `false` | put the machine's name after each workspace header, `web · Machine-One`, for sessions on saved SSH machines; set it on each machine, since each one names its own |
+| `machine_label` | `""` | the name `multi_machine` shows; empty uses the hostname |
 | `reorder_workspaces` | `false` | make Herdr's workspace indices follow Radar's activity order |
 | `row_label` | `title` | what names an agent row: `title`, `tab` (the tab's name) or `both`; replaces `show_tab` |
+| `row_format` | unset | a template for the row text, instead of `row_label`: `"[{pane} · ]{title}"` |
+| `spinner_frames` | braille | the spinner in front of a working title: `["◐", "◓", "◑", "◒"]`, or a string read one frame per character; frames must be equally long |
+| `spinner_color` | vendor colour | the spinner's own colour; set, the spinner stands in a cell of its own (Herdr's separator then sits between it and the title) |
+| `spinner_colors` | unset | one colour per spinner frame, in frame order: as many as the frames, at most 16, frames all different |
+| `working_animation` | `spinner` | what moves on a working row: `spinner`, `gradient` (a band of colour running along the title) or `both`; the gradient needs a Herdr with sidebar token gradients, and a change needs `configure` run again |
+| `gradient_colors` | vendor colour with a lighter crest | the gradient's colours, 2 to 16 `#rrggbb`: `["#7aa2f7", "#bb9af7", "#f7768e"]` |
 | `trim_group_prefix` | `true` | drop the workspace name from a title when the header above already shows it |
 | `worktree_mark` | `U+F418` | the mark on a worktree header, needs a Nerd Font; empty for none |
 | `follow_appearance` | `true` | switch Herdr's theme with the desktop's light/dark |
@@ -259,6 +288,15 @@ the title — what `show_tab = true` did, which still reads as `both`. Pick `tab
 when you name tabs after their sessions, so the name is not written twice. A
 tab-only row keeps its title when the tab was never named (Herdr labels such a
 tab with its number).
+
+`row_format` writes the row yourself when none of those three fit. Fields:
+`{title}` (the session's title), `{tab}` (the tab's name, empty when it was never
+named), `{pane}` (the label from `herdr pane rename`), `{name}` (the name from
+`herdr agent rename`), `{agent}` (the vendor) and `{workspace}`. `{pane|tab}` takes
+the first of them that is set, and a `[...]` section disappears when a field
+inside it is empty, so `"[{pane} · ]{title}"` shows `api · Fix login` on a
+labelled pane and just `Fix login` on the rest. A row that comes out empty falls
+back to its title. Set, it replaces `row_label`.
 
 Set `reorder_workspaces = true` to make Herdr's actual workspace order follow Radar's
 most-active-first order, so the Spaces list reads in the same order as the Agents panel and
@@ -278,7 +316,7 @@ switch_workspace = "prefix+shift+1..9"
 
 The first two are live state; the rest live in
 `$(herdr plugin config-dir hhdebb.herdr-radar)/config.toml` and can be edited by hand —
-then `state-stop` and `state-start`. The file appears the first time the popup saves; before
+then `state-restart`. The file appears the first time the popup saves; before
 that, create it with the keys above (booleans unquoted: `group_gap = false`).
 
 Both this file and Herdr's `config.toml` can be symlinks into a dotfiles repository: the
@@ -298,14 +336,16 @@ terminal and reopen it. macOS keeps an extra cache: `killall fontd fontworker`, 
 </details>
 
 <details>
-<summary><b>A logo renders as a random CJK character</b></summary>
+<summary><b>A logo or status mark renders as a random CJK character</b></summary>
 
 Another font claimed the same Private Use Area — CJK fonts often do. The terminal must map the
 codepoints to `Herdr Agent Icons Max`; adding it as a fallback family is not enough. Ghostty /
 kitty: `herdr plugin action invoke hhdebb.herdr-radar.install-font` writes the map. Other
-terminals: map `U+E1A0–U+E1BA` and `U+E1C0–U+E1C5` by hand. Terminals with no codepoint map
-(Windows Terminal, iTerm): use `dist/JetBrainsMonoHerdr-Regular.ttf` as the terminal font —
-JetBrains Mono with the icons patched in.
+terminals: map `U+E1A0–U+E1BB` and `U+E1C0–U+E1C5` by hand. Terminals with no codepoint map
+(Windows Terminal, iTerm, Alacritty) have two ways out: use `dist/JetBrainsMonoHerdr-Regular.ttf`
+as the terminal font — JetBrains Mono with the icons patched in — or set `variant = "text"`
+(`prefix+,`), which draws every mark in plain Unicode. `variant = "auto"` cannot make this
+choice for you: it sees that the font is installed, not whether the terminal maps it.
 
 On Ghostty, `ghostty +show-face` is the only command that says whether the map resolved;
 `+show-config` and `+list-fonts` pass either way. The map written by v1.3.7 and earlier was
@@ -339,7 +379,7 @@ versions refused the whole install instead, with the reason only in the plugin l
 <summary><b>Changed a setting, nothing happened</b></summary>
 
 The daemon reads its config at start. `s` in the settings popup restarts it; after a hand edit,
-`state-stop` then `state-start`. Editing the three managed blocks in `config.toml` directly
+`state-restart`. Editing the three managed blocks in `config.toml` directly
 does not stick — the next `configure` writes them back.
 </details>
 

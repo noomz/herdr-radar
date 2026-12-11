@@ -16,6 +16,13 @@
 
 ---
 
+> [!NOTE]
+> **メンテナンスモード。** Herdr の新しいアプリ herdr-app には、このプラグインの機能の多く
+> （グループ化、ベンダーロゴ、よりわかりやすい作業状態）がすでに組み込まれています。
+> herdr-radar は Herdr TUI のプラグインとして残り、Herdr の新しいリリースへの追従とバグ修正は
+> 続けます。小さな修正の PR は歓迎しますが、新機能は追加しません。詳しくは
+> [#73](https://github.com/hhdebb/herdr-radar/issues/73) を参照してください。
+
 ## これは何か
 
 [Herdr](https://herdr.dev) のプラグインです。サイドバーの Agents 一覧を、読めるパネルに変えます。
@@ -66,7 +73,7 @@ herdr plugin install hhdebb/herdr-radar
 
 > [!NOTE]
 > Herdr 0.9.0 以上、Node 18 以上が必要です。Windows 11 と macOS で確認済み、Linux は未確認です。
-> コードポイント割り当てのないターミナル（Windows Terminal、iTerm）と、Windows でタブバーが `cd` に
+> コードポイント割り当てのないターミナル（Windows Terminal、iTerm、Alacritty）と、Windows でタブバーが `cd` に
 > 追従しない件は「トラブルシューティング」を参照してください。
 
 キーは 2 つ、任意です。`config.toml` に貼り付けます。どちらも Herdr のプレフィックス（既定は
@@ -94,6 +101,21 @@ herdr plugin action invoke hhdebb.herdr-radar.state-start
 
 `plugin link` はビルド手順を実行しません。同じセットアップはデーモンの初回起動が行うので、
 3 行目が必要です。
+
+### 更新
+
+Herdr 0.9.4 以降：
+
+```sh
+herdr plugin update hhdebb.herdr-radar
+```
+
+すでに動いているデーモンは、Herdr を再起動するまで起動時のバージョンのまま動き続けます。
+すぐ新しい版に切り替えるには、デーモンだけを再起動します。ペインには影響しません：
+
+```sh
+herdr plugin action invoke hhdebb.herdr-radar.state-restart
+```
 
 ### エージェントに任せる
 
@@ -176,7 +198,7 @@ Spaces 列も同じベンダー色を使うので、どのワークスペース�
 
 ## 対応するエージェント
 
-27 のベンダーが独自のマークを持っています：
+28 のベンダーが独自のマークを持っています：
 
 <!-- prettier-ignore -->
 | | | | |
@@ -187,7 +209,7 @@ Spaces 列も同じベンダー色を使うので、どのワークスペース�
 | <img src="assets/marks/gpt.svg" width="15" align="top"> GPT | <img src="assets/marks/grok.svg" width="15" align="top"> Grok | <img src="assets/marks/hermes.svg" width="15" align="top"> Hermes | <img src="assets/marks/kilo.svg" width="15" align="top"> Kilo |
 | <img src="assets/marks/kimchi.svg" width="15" align="top"> Kimchi | <img src="assets/marks/kimi.svg" width="15" align="top"> Kimi | <img src="assets/marks/kiro.svg" width="15" align="top"> Kiro | <img src="assets/marks/maki.svg" width="15" align="top"> Maki |
 | <img src="assets/marks/mastracode.svg" width="15" align="top"> Mastra | <img src="assets/marks/muse.svg" width="15" align="top"> Muse | <img src="assets/marks/omp.svg" width="15" align="top"> Oh My Pi | <img src="assets/marks/opencode.svg" width="15" align="top"> OpenCode |
-| <img src="assets/marks/pi.svg" width="15" align="top"> Pi | <img src="assets/marks/qodercli.svg" width="15" align="top"> Qoder | <img src="assets/marks/qwen.svg" width="15" align="top"> Qwen | |
+| <img src="assets/marks/pi.svg" width="15" align="top"> Pi | <img src="assets/marks/pig.svg" width="15" align="top"> PiG | <img src="assets/marks/qodercli.svg" width="15" align="top"> Qoder | <img src="assets/marks/qwen.svg" width="15" align="top"> Qwen |
 
 Herdr はさらに 2 つ、Droid と Letta を検出しますが、いずれもこのプロジェクトが使える形で
 マークを公開していません。それらの行も他と同じように動作し —— 状態も色も並び順もグループ化も
@@ -225,7 +247,7 @@ exec claude "$@"
 | --- | --- | --- |
 | `agents_panel` | `plugin` | このプラグインのパネル、または `herdr` で Herdr 本来のパネル |
 | `order` | `active` | `active` グループ化してアクティビティ順 / `recent` フラット / `off` Herdr の順序 |
-| `variant` | `auto` | ロゴをアイコンフォント（`font`）、通常の Unicode（`text`）、なし（`none`）。`auto` はプラグインが入れたフォントを認識 |
+| `variant` | `auto` | ロゴをアイコンフォント（`font`）、通常の Unicode（`text`）、なし（`none`）。`auto` はプラグインのフォントが入っていれば、ターミナルが割り当てられるかに関係なく `font`（「トラブルシューティング」参照） |
 | `done_hold` | `until_seen` | チェックをフォーカスまで保持、または秒数 |
 | `blocked_hold` | `true` | エージェントが再び動くまでクエスチョンマークを保持 |
 | `idle_grace_seconds` | `2.5` | ターン終了とみなすまで idle が続く必要のある時間 |
@@ -234,6 +256,8 @@ exec claude "$@"
 | `group_indent` | `2` | ツリーの階層ごとの空白数。`0` でも見出しと空行は残り、ツリー線は描かない。フラット表示は `prefix+a` |
 | `group_gap` | `true` | グループ間の空行 |
 | `split_corner` | `false` | 分割画面の残りのペインを `├─` で最初のペインの下にぶら下げる |
+| `multi_machine` | `false` | 各ワークスペース見出しの後ろにマシン名を付ける（例 `web · Machine-One`）。保存済み SSH マシン上のセッションを見分けるためのもの。見出しは各マシンが自分で書くので、マシンごとに設定する |
+| `machine_label` | `""` | `multi_machine` が表示する名前。空ならホスト名 |
 | `row_label` | `title` | 行の名前：`title` セッションのタイトル、`tab` タブ名、`both` 両方（旧 `show_tab = true`） |
 | `trim_group_prefix` | `true` | 見出しと同じ名前でタイトルが始まるとき、その部分を落とす |
 | `worktree_mark` | `U+F418` | worktree 見出しのマーク（Nerd Font が必要）。空で非表示 |
@@ -242,7 +266,7 @@ exec claude "$@"
 | `colors.active_row_bg_dark` | `#414868` | ダークテーマの選択行の背景 |
 
 最初の 2 つはライブの状態です。残りは `$(herdr plugin config-dir hhdebb.herdr-radar)/config.toml`
-にあり、手で編集してもかまいません。編集後は `state-stop`、続けて `state-start`。このファイルは
+にあり、手で編集してもかまいません。編集後は `state-restart` を実行します。このファイルは
 ポップアップが最初に保存したときに作られます。それより前に手で編集するなら、上の表のキーで自分で
 作ってください（真偽値は引用符なし：`group_gap = false`）。
 
@@ -259,14 +283,17 @@ exec claude "$@"
 </details>
 
 <details>
-<summary><b>ロゴがランダムな漢字で描かれる</b></summary>
+<summary><b>ロゴや状態マークがランダムな漢字で描かれる</b></summary>
 
 別のフォントが同じ私用領域を主張しています（CJK フォントによくあります）。ターミナルは
 `Herdr Agent Icons Max` にコードポイント単位で割り当てる必要があり、フォールバックに加えるだけでは
 足りません。Ghostty / kitty：`herdr plugin action invoke hhdebb.herdr-radar.install-font` で書き込めます。
-それ以外：`U+E1A0–U+E1BA` と `U+E1C0–U+E1C5` を手で割り当ててください。コードポイント割り当ての
-ないターミナル（Windows Terminal、iTerm）は `dist/JetBrainsMonoHerdr-Regular.ttf` をターミナルの
-フォントに——アイコンを埋め込んだ JetBrains Mono です。
+それ以外：`U+E1A0–U+E1BB` と `U+E1C0–U+E1C5` を手で割り当ててください。コードポイント割り当ての
+ないターミナル（Windows Terminal、iTerm、Alacritty）は方法が 2 つあります。
+`dist/JetBrainsMonoHerdr-Regular.ttf` をターミナルのフォントにする（アイコンを埋め込んだ
+JetBrains Mono です）か、`variant = "text"`（`prefix+,`）にしてすべてのマークを通常の Unicode で
+描くかです。`variant = "auto"` はこの判断を代わりにできません。フォントが入っているかは分かっても、
+ターミナルが割り当てられるかは分からないからです。
 
 Ghostty では割り当てが解決したかを答えられるのは `ghostty +show-face` だけで、
 `+show-config` も `+list-fonts` もどちらでも通ります。v1.3.7 以前が書いた行は
@@ -288,7 +315,7 @@ Ghostty では割り当てが解決したかを答えられるのは `ghostty +s
 <summary><b>設定を変えたのに反映されない</b></summary>
 
 デーモンは起動時に設定を読みます。設定ポップアップの `s` は再起動します。手で編集したあとは
-`state-stop` の後に `state-start`。`config.toml` の 3 つの管理ブロックを直接編集しても、次の
+`state-restart` を実行します。`config.toml` の 3 つの管理ブロックを直接編集しても、次の
 `configure` で書き戻されます。
 </details>
 

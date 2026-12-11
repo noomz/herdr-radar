@@ -16,6 +16,12 @@
 
 ---
 
+> [!NOTE]
+> **维护模式。** Herdr 新出的 herdr-app 已经内置了这里的大部分功能：分组、厂商 logo、
+> 更清楚的工作状态。herdr-radar 继续作为 Herdr TUI 的插件存在：会跟上 Herdr 的新版本、
+> 修 bug，小的修复欢迎提 PR，但不再加新功能。详见
+> [#73](https://github.com/hhdebb/herdr-radar/issues/73)。
+
 ## 这是什么
 
 一个 [Herdr](https://herdr.dev) 插件，把侧边栏的 Agents 列表改成一块能读的面板：谁在干活、
@@ -60,7 +66,7 @@ Ghostty / kitty 的配置存在的话写入码位映射。
 
 > [!NOTE]
 > 需要 Herdr 0.9.0+ 和 Node 18+。Windows 11 和 macOS 实测过，Linux 尚未实测。
-> 没有按码位映射的终端（Windows Terminal、iTerm）和 Windows 上标签栏不跟 `cd` 的问题，
+> 没有按码位映射的终端（Windows Terminal、iTerm、Alacritty）和 Windows 上标签栏不跟 `cd` 的问题，
 > 见「常见问题」。
 
 绑两个键（可选，粘进 `config.toml`）。都走 Herdr 的 prefix，默认 `ctrl+b`，不会和面板里的
@@ -87,6 +93,21 @@ herdr plugin action invoke hhdebb.herdr-radar.state-start
 ```
 
 `plugin link` 不跑构建步骤，同样的初始化由守护进程首次启动时完成，第三行就是为此。
+
+### 更新
+
+Herdr 0.9.4 及以上：
+
+```sh
+herdr plugin update hhdebb.herdr-radar
+```
+
+已经在跑的守护进程会一直用它启动时的版本，直到 Herdr 重启。想马上换成新版，只重启守护进程即可，
+不影响任何面板：
+
+```sh
+herdr plugin action invoke hhdebb.herdr-radar.state-restart
+```
 
 ### 或者交给 agent 装
 
@@ -160,7 +181,7 @@ Spaces 那一列用的是同一套厂商色，所以在那边也分得出哪个�
 
 ## 支持哪些 agent
 
-二十七家有自己的标记：
+二十八家有自己的标记：
 
 <!-- prettier-ignore -->
 | | | | |
@@ -171,7 +192,7 @@ Spaces 那一列用的是同一套厂商色，所以在那边也分得出哪个�
 | <img src="assets/marks/gpt.svg" width="15" align="top"> GPT | <img src="assets/marks/grok.svg" width="15" align="top"> Grok | <img src="assets/marks/hermes.svg" width="15" align="top"> Hermes | <img src="assets/marks/kilo.svg" width="15" align="top"> Kilo |
 | <img src="assets/marks/kimchi.svg" width="15" align="top"> Kimchi | <img src="assets/marks/kimi.svg" width="15" align="top"> Kimi | <img src="assets/marks/kiro.svg" width="15" align="top"> Kiro | <img src="assets/marks/maki.svg" width="15" align="top"> Maki |
 | <img src="assets/marks/mastracode.svg" width="15" align="top"> Mastra | <img src="assets/marks/muse.svg" width="15" align="top"> Muse | <img src="assets/marks/omp.svg" width="15" align="top"> Oh My Pi | <img src="assets/marks/opencode.svg" width="15" align="top"> OpenCode |
-| <img src="assets/marks/pi.svg" width="15" align="top"> Pi | <img src="assets/marks/qodercli.svg" width="15" align="top"> Qoder | <img src="assets/marks/qwen.svg" width="15" align="top"> Qwen | |
+| <img src="assets/marks/pi.svg" width="15" align="top"> Pi | <img src="assets/marks/pig.svg" width="15" align="top"> PiG | <img src="assets/marks/qodercli.svg" width="15" align="top"> Qoder | <img src="assets/marks/qwen.svg" width="15" align="top"> Qwen |
 
 Herdr 还认得另外两家，Droid 和 Letta，这两家都没有本项目能用的公开标记。它们的行跟别的行一样
 工作 —— 状态、颜色、排序、分组都正常 —— 只是穿的是通用标记而不是自己的。欢迎发 PR 把它们补上；
@@ -204,7 +225,7 @@ exec claude "$@"
 | --- | --- | --- |
 | `agents_panel` | `plugin` | 用本插件的面板，或 `herdr` 原生面板 |
 | `order` | `active` | `active` 分组按活跃度 / `recent` 扁平 / `off` Herdr 的顺序 |
-| `variant` | `auto` | logo 来源：`font` 图标字体 / `text` 普通 Unicode / `none`。`auto` 认插件自己装的字体 |
+| `variant` | `auto` | logo 来源：`font` 图标字体 / `text` 普通 Unicode / `none`。`auto` 只要插件的字体装上了就用 `font`，不管终端能不能映射（见「常见问题」） |
 | `done_hold` | `until_seen` | 勾保持到聚焦面板，或改成秒数 |
 | `blocked_hold` | `true` | 问号保持到 agent 重新干活 |
 | `idle_grace_seconds` | `2.5` | idle 持续这么久才算一轮结束 |
@@ -213,6 +234,8 @@ exec claude "$@"
 | `group_indent` | `2` | 树的每层缩进空格数；`0` 时表头和空行保留，但不画树线；平铺列表用 `prefix+a` |
 | `group_gap` | `true` | 组之间留空行 |
 | `split_corner` | `false` | 分屏的其余面板用 `├─` 角标挂在第一个下面 |
+| `multi_machine` | `false` | 在每个工作区表头后面加上机器名，如 `web · Machine-One`，用于区分已保存的 SSH 机器上的会话；每台机器各自设置，因为表头由各机器自己写 |
+| `machine_label` | `""` | `multi_machine` 显示的名字；留空用主机名 |
 | `row_label` | `title` | 行显示什么：`title` 会话标题、`tab` tab 名、`both` 两者都显示（原 `show_tab = true`） |
 | `trim_group_prefix` | `true` | 标题开头与分组表头同名时去掉那一截 |
 | `worktree_mark` | `U+F418` | worktree 表头的标记，需要 Nerd Font；置空不画 |
@@ -221,7 +244,7 @@ exec claude "$@"
 | `colors.active_row_bg_dark` | `#414868` | 深色主题的选中行底色 |
 
 前两项是实时状态，其余存在 `$(herdr plugin config-dir hhdebb.herdr-radar)/config.toml`，
-手改也行，改完 `state-stop` 再 `state-start`。这个文件在弹窗第一次保存时才出现，之前要手改就按上表的键
+手改也行，改完运行 `state-restart`。这个文件在弹窗第一次保存时才出现，之前要手改就按上表的键
 自己建一个（布尔值不加引号：`group_gap = false`）。
 
 ## 常见问题
@@ -236,13 +259,15 @@ exec claude "$@"
 </details>
 
 <details>
-<summary><b>logo 画成了一个随机汉字</b></summary>
+<summary><b>logo 或状态标记画成了一个随机汉字</b></summary>
 
 这段私有区被别的字体抢了，CJK 字体尤其常见。终端必须按码位映射到 `Herdr Agent Icons Max`，
 只加进 fallback 家族不够。Ghostty / kitty 跑一次 `herdr plugin action invoke hhdebb.herdr-radar.install-font`
-就写好了；其他终端手动映射 `U+E1A0–U+E1BA` 和 `U+E1C0–U+E1C5`。没有按码位映射能力的终端
-（Windows Terminal、iTerm）改用 `dist/JetBrainsMonoHerdr-Regular.ttf` 当主字体，它是打进了
-图标的 JetBrains Mono。
+就写好了；其他终端手动映射 `U+E1A0–U+E1BB` 和 `U+E1C0–U+E1C5`。没有按码位映射能力的终端
+（Windows Terminal、iTerm、Alacritty）有两条路：改用 `dist/JetBrainsMonoHerdr-Regular.ttf`
+当主字体，它是打进了图标的 JetBrains Mono；或者设 `variant = "text"`（`prefix+,`），所有标记
+都用普通 Unicode 画。`variant = "auto"` 替你做不了这个选择：它只看得到字体装没装，看不到终端
+能不能映射。
 
 Ghostty 上只有 `ghostty +show-face` 能说明映射到底生没生效，`+show-config` 和 `+list-fonts`
 两种情况下都一样通过。v1.3.7 及以前写进去的那行是失效的（家族名带了引号），
@@ -262,7 +287,7 @@ Ghostty 上只有 `ghostty +show-face` 能说明映射到底生没生效，`+sho
 <details>
 <summary><b>改了配置没生效</b></summary>
 
-守护进程只在启动时读配置。设置弹窗里按 `s` 会自动重启；手改文件后 `state-stop` 再 `state-start`。
+守护进程只在启动时读配置。设置弹窗里按 `s` 会自动重启；手改文件后运行 `state-restart`。
 直接改 `config.toml` 里的三个托管块不算数，下次 `configure` 会写回去。
 </details>
 

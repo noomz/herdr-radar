@@ -73,6 +73,21 @@ test('the block names the theme it was written from', () => {
   assert.equal(managed.blockOverLimit(`${block}\n`), false);
 });
 
+test('single quotes and #rgb are read as Herdr reads them', () => {
+  const short = "[theme.custom]\npanel_bg = '#222'\ngreen = '#9e7'\n";
+  assert.deepEqual(themeRoles.readRoles('short', themesDir({ short })), { panel_bg: '#222222', green: '#99ee77' });
+});
+
+test('an ink must clear the floor on the focused row too', () => {
+  const { roles } = themeRoles.forTheme('s', themesDir({ s: SONOKAI }));
+  // #848089 is 3.66:1 on the panel but 2.68:1 on a #423f46 focused row.
+  assert.equal(palette.stateFor('dark', roles, '#423f46').idleStale, palette.stateFor('dark').idleStale);
+  assert.equal(palette.stateFor('dark', roles, '#423f46').done, '#9ecd6f');
+  const sidebar = SONOKAI.replace('panel_bg = "#2d2a2e"', 'panel_bg = "#2d2a2e"\nsidebar_bg = "#9ecd6f"');
+  const onGreen = themeRoles.forTheme('g', themesDir({ g: sidebar })).roles;
+  assert.equal(palette.stateFor('dark', onGreen).done, palette.stateFor('dark').done, 'measured on sidebar_bg');
+});
+
 test('an edited theme file changes the tag', () => {
   const dir = themesDir({ a: SONOKAI });
   const before = themeRoles.forTheme('a', dir).tag;

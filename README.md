@@ -154,10 +154,12 @@ billing
   ✳ Migrate invoices table              ← idle for two hours: the whole row dims
 ```
 
-One row per agent: logo, title, colour by state, motion and marks in front of the title. Two
-orders: `active` keeps the groups and ranks by activity at both levels; `recent` is a flat
-list by activity — `prefix+a` flips between them. The whole panel can be handed back to
-Herdr's own rendering from the settings popup.
+One row per agent: logo, title, colour by state, motion and marks in front of the title. Motion
+runs per row: every spinner, pulse and colour band moves at the panel's rate, but each row stands
+at a different point in its cycle, so six busy agents read as six separate things instead of one
+panel flashing. Two orders: `active` keeps the groups and ranks by activity at both levels;
+`recent` is a flat list by activity — `prefix+a` flips between them. The whole panel can be handed
+back to Herdr's own rendering from the settings popup.
 
 ## What the colours mean
 

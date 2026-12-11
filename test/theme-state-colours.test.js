@@ -14,6 +14,7 @@ const path = require('node:path');
 const palette = require('../lib/palette');
 const themeRoles = require('../lib/theme-roles');
 const managed = require('../lib/managed-config');
+const identity = require('../lib/identity');
 
 const SONOKAI = `[theme.custom]
 accent = "#f85e84"
@@ -58,7 +59,7 @@ test('a role under the contrast floor keeps the palette ink', () => {
 
 test('no file, a built-in name or a bad slug: no roles', () => {
   const dir = themesDir({});
-  assert.deepEqual(themeRoles.forTheme('catppuccin', dir), { roles: null, tag: 'none' });
+  assert.deepEqual(themeRoles.forTheme('catppuccin', dir), { roles: null, tag: 'none', fill: null });
   assert.equal(themeRoles.readRoles('../etc/passwd', dir), null);
   assert.equal(themeRoles.readRoles(null, dir), null);
 });
@@ -86,6 +87,45 @@ test('an ink must clear the floor on the focused row too', () => {
   const sidebar = SONOKAI.replace('panel_bg = "#2d2a2e"', 'panel_bg = "#2d2a2e"\nsidebar_bg = "#9ecd6f"');
   const onGreen = themeRoles.forTheme('g', themesDir({ g: sidebar })).roles;
   assert.equal(palette.stateFor('dark', onGreen).done, palette.stateFor('dark').done, 'measured on sidebar_bg');
+});
+
+test('the focused-row fill is part of the tag', () => {
+  const dir = themesDir({ s: SONOKAI });
+  assert.notEqual(themeRoles.forTheme('s', dir, '#423f46').tag, themeRoles.forTheme('s', dir).tag);
+  assert.equal(themeRoles.normalizeHex('#ABC'), '#aabbcc');
+  assert.equal(themeRoles.normalizeHex('rgb(1,2,3)'), null);
+});
+
+test('a config on disk: auto_switch keeps the palette, a theme-only refresh, a foreign table wins', () => {
+  const sidebar = identity.markers('sidebar');
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'radar-xdg-'));
+  fs.mkdirSync(path.join(home, 'herdr', 'themes'), { recursive: true });
+  fs.writeFileSync(path.join(home, 'herdr', 'themes', 'sonokai-shusia.toml'), SONOKAI);
+  const file = path.join(home, 'herdr', 'config.toml');
+  const old = process.env.XDG_CONFIG_HOME;
+  process.env.XDG_CONFIG_HOME = home;
+  try {
+    const stale = `${sidebar.start}\n[ui.sidebar.agents]\n# theme colours: none\nrows = [["$gap"]]\n${sidebar.end}\n`;
+    fs.writeFileSync(file, `[theme]\nname = "sonokai-shusia"\nauto_switch = false\n\n[ui]\n\n${stale}`);
+    assert.equal(managed.themeStale(fs.readFileSync(file, 'utf8')), true);
+    assert.deepEqual(managed.refreshSidebar(), { ok: true, changed: true });
+    const after = fs.readFileSync(file, 'utf8');
+    assert.match(managed.blockTheme(after), /^sonokai-shusia [0-9a-f]{8}$/);
+    assert.ok(after.includes('fg = "#9ecd6f"'), 'theme green written');
+    assert.equal(managed.themeStale(after), false);
+
+    fs.writeFileSync(file, after.replace('auto_switch = false', 'auto_switch = true'));
+    assert.equal(managed.themeStale(fs.readFileSync(file, 'utf8')), true, 'auto_switch: palette inks expected');
+    managed.refreshSidebar();
+    assert.equal(managed.blockTheme(fs.readFileSync(file, 'utf8')), 'none');
+
+    fs.writeFileSync(file, `${fs.readFileSync(file, 'utf8')}\n[ui.sidebar.spaces]\nrow_gap = 1\n`);
+    assert.equal(managed.refreshSidebar().changed, true);
+    assert.ok(!fs.readFileSync(file, 'utf8').includes(sidebar.start), 'the user table wins');
+  } finally {
+    if (old === undefined) delete process.env.XDG_CONFIG_HOME;
+    else process.env.XDG_CONFIG_HOME = old;
+  }
 });
 
 test('an edited theme file changes the tag', () => {
